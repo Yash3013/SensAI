@@ -1,15 +1,12 @@
+"use client";
 import React from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  ArrowRight,
-  Trophy,
-  Target,
-  Sparkles,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import HeroSection from "@/components/hero";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   Accordion,
   AccordionContent,
@@ -23,12 +20,108 @@ import { faqs } from "@/data/faqs";
 import { howItWorks } from "@/data/howItWorks";
 
 export default function LandingPage() {
+  const [openConsult, setOpenConsult] = useState(false);
+  const [consultForm, setConsultForm] = useState({ name: "", email: "", message: "" });
+  const [consultLoading, setConsultLoading] = useState(false);
+  const [consultSuccess, setConsultSuccess] = useState("");
+  const [consultError, setConsultError] = useState("");
+
+  const handleConsultChange = (e) => {
+    setConsultForm({ ...consultForm, [e.target.name]: e.target.value });
+  };
+
+  const handleConsultSubmit = async (e) => {
+    e.preventDefault();
+    setConsultLoading(true);
+    setConsultError("");
+    setConsultSuccess("");
+    try {
+      const res = await fetch("/api/consultation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(consultForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setConsultSuccess("Thank you! Your request has been received. We'll contact you soon.");
+        setConsultForm({ name: "", email: "", message: "" });
+        setTimeout(() => {
+          setOpenConsult(false);
+          setConsultSuccess("");
+        }, 2000);
+      } else {
+        setConsultError(data.error || "Something went wrong. Please try again.");
+      }
+    } catch (err) {
+      setConsultError("Something went wrong. Please try again.");
+    } finally {
+      setConsultLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="grid-background"></div>
 
-      {/* Hero Section */}
       <HeroSection />
+
+      <div className="w-full flex justify-center mt-8">
+        <Button size="lg" variant="outline" onClick={() => setOpenConsult(true)}>
+          Book a Free Consultation
+        </Button>
+      </div>
+
+      <Dialog open={openConsult} onOpenChange={setOpenConsult}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Book a Free Consultation</DialogTitle>
+            <DialogDescription>
+              Fill out the form below and our team will reach out to you soon!
+            </DialogDescription>
+          </DialogHeader>
+          <form className="flex flex-col gap-4" onSubmit={handleConsultSubmit}>
+            <input
+              type="text"
+              name="name"
+              placeholder="Your Name"
+              className="border rounded px-3 py-2"
+              required
+              value={consultForm.name}
+              onChange={handleConsultChange}
+              disabled={consultLoading}
+            />
+            <input
+              type="email"
+              name="email"
+              placeholder="Your Email"
+              className="border rounded px-3 py-2"
+              required
+              value={consultForm.email}
+              onChange={handleConsultChange}
+              disabled={consultLoading}
+            />
+            <textarea
+              name="message"
+              placeholder="How can we help you?"
+              className="border rounded px-3 py-2"
+              rows={3}
+              required
+              value={consultForm.message}
+              onChange={handleConsultChange}
+              disabled={consultLoading}
+            />
+            {consultError && (
+              <div className="text-red-500 text-sm">{consultError}</div>
+            )}
+            {consultSuccess && (
+              <div className="text-green-600 text-sm">{consultSuccess}</div>
+            )}
+            <Button type="submit" variant="default" disabled={consultLoading}>
+              {consultLoading ? "Submitting..." : "Submit"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Features Section */}
       <section className="w-full py-12 md:py-24 lg:py-32 bg-background">
@@ -81,7 +174,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* How It Works Section */}
       <section className="w-full py-12 md:py-24 bg-background">
         <div className="container mx-auto px-4 md:px-6">
           <div className="text-center max-w-3xl mx-auto mb-12">

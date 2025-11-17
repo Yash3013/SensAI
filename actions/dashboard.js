@@ -3,12 +3,14 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { getGeminiModel } from "@/lib/gemini";
+import { buildIndustryInsightFallback } from "@/lib/ai-fallbacks";
 
 export const generateAIInsights = async (industry) => {
   const model = getGeminiModel();
 
   if (!model) {
-    throw new Error("AI insights are unavailable. Please configure GEMINI_API_KEY.");
+    console.warn("GEMINI_API_KEY missing. Returning fallback industry insights.");
+    return buildIndustryInsightFallback(industry);
   }
 
   const prompt = `
@@ -40,7 +42,7 @@ export const generateAIInsights = async (industry) => {
     return JSON.parse(cleanedText);
   } catch (error) {
     console.error("Error generating AI insights:", error);
-    throw new Error("Failed to generate industry insights");
+    return buildIndustryInsightFallback(industry);
   }
 };
 

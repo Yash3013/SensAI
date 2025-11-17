@@ -3,6 +3,7 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { getGeminiModel } from "@/lib/gemini";
+import { getQuizFallback } from "@/lib/ai-fallbacks";
 
 export async function generateQuiz() {
   const { userId } = await auth();
@@ -19,11 +20,6 @@ export async function generateQuiz() {
   if (!user) throw new Error("User not found");
 
   const model = getGeminiModel();
-
-  if (!model) {
-    throw new Error("AI quizzes are unavailable. Please configure GEMINI_API_KEY.");
-  }
-
   const prompt = `
     Generate 10 technical interview questions for a ${
       user.industry
@@ -46,6 +42,11 @@ export async function generateQuiz() {
     }
   `;
 
+  if (!model) {
+    console.warn("GEMINI_API_KEY missing. Returning fallback quiz questions.");
+    return getQuizFallback();
+  }
+
   try {
     const result = await model.generateContent(prompt);
     const response = result.response;
@@ -56,7 +57,7 @@ export async function generateQuiz() {
     return quiz.questions;
   } catch (error) {
     console.error("Error generating quiz:", error);
-    throw new Error("Failed to generate quiz questions");
+    return getQuizFallback();
   }
 }
 

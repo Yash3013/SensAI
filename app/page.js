@@ -52,7 +52,8 @@ export default function LandingPage() {
       } else {
         setConsultError(data.error || "Something went wrong. Please try again.");
       }
-    } catch (err) {
+    } catch (error) {
+      console.error("Consultation submission failed:", error);
       setConsultError("Something went wrong. Please try again.");
     } finally {
       setConsultLoading(false);

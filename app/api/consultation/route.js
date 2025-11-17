@@ -13,7 +13,8 @@ export async function POST(req) {
       data: { name, email, message }
     });
     return NextResponse.json({ success: true });
-  } catch (err) {
+  } catch (error) {
+    console.error("Consultation request failed:", error);
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
 }

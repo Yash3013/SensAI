@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@types/aws-lambda": "^8.10.158",
     "eslint": "^9",
     "eslint-config-next": "15.1.4",
     "postcss": "^8",

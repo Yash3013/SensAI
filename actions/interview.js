@@ -20,6 +20,12 @@ export async function generateQuiz() {
   if (!user) throw new Error("User not found");
 
   const model = getGeminiModel();
+  
+  if (!model) {
+    console.warn("GEMINI_API_KEY missing. Returning fallback quiz questions.");
+    return getQuizFallback();
+  }
+
   const prompt = `
     Generate 10 technical interview questions for a ${
       user.industry
@@ -42,21 +48,31 @@ export async function generateQuiz() {
     }
   `;
 
-  if (!model) {
-    console.warn("GEMINI_API_KEY missing. Returning fallback quiz questions.");
-    return getQuizFallback();
-  }
-
   try {
+    console.log("Calling Gemini API to generate quiz questions...");
     const result = await model.generateContent(prompt);
     const response = result.response;
     const text = response.text();
+    
+    if (!text || text.trim().length === 0) {
+      console.error("Gemini API returned empty response");
+      throw new Error("Empty response from Gemini API");
+    }
+    
     const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
     const quiz = JSON.parse(cleanedText);
 
+    if (!quiz.questions || !Array.isArray(quiz.questions) || quiz.questions.length === 0) {
+      console.error("Invalid quiz structure from Gemini:", quiz);
+      throw new Error("Invalid quiz structure from Gemini API");
+    }
+
+    console.log(`Successfully generated ${quiz.questions.length} questions from Gemini API`);
     return quiz.questions;
   } catch (error) {
-    console.error("Error generating quiz:", error);
+    console.error("Error generating quiz from Gemini API:", error.message || error);
+    console.error("Stack trace:", error.stack);
+    console.warn("Falling back to default quiz questions");
     return getQuizFallback();
   }
 }

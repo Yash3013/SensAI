@@ -17,7 +17,6 @@ import {
   TrendingDown,
   Brain,
 } from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
 import {
   Card,
   CardContent,
@@ -28,7 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
-const DashboardView = ({ insights }) => {
+const DashboardView = ({ insights, lastUpdatedLabel, nextUpdateLabel }) => {
   // Transform salary data for the chart
   const salaryData = insights.salaryRanges.map((range) => ({
     name: range.role,
@@ -66,17 +65,10 @@ const DashboardView = ({ insights }) => {
   const OutlookIcon = getMarketOutlookInfo(insights.marketOutlook).icon;
   const outlookColor = getMarketOutlookInfo(insights.marketOutlook).color;
 
-  // Format dates using date-fns
-  const lastUpdatedDate = format(new Date(insights.lastUpdated), "dd/MM/yyyy");
-  const nextUpdateDistance = formatDistanceToNow(
-    new Date(insights.nextUpdate),
-    { addSuffix: true }
-  );
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <Badge variant="outline">Last updated: {lastUpdatedDate}</Badge>
+        <Badge variant="outline">Last updated: {lastUpdatedLabel}</Badge>
       </div>
 
       {/* Market Overview Cards */}
@@ -91,7 +83,7 @@ const DashboardView = ({ insights }) => {
           <CardContent>
             <div className="text-2xl font-bold">{insights.marketOutlook}</div>
             <p className="text-xs text-muted-foreground">
-              Next update {nextUpdateDistance}
+              Next update {nextUpdateLabel}
             </p>
           </CardContent>
         </Card>

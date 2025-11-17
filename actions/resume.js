@@ -2,11 +2,8 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { revalidatePath } from "next/cache";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+import { getGeminiModel } from "@/lib/gemini";
 
 export async function saveResume(content) {
   const { userId } = await auth();
@@ -69,6 +66,12 @@ export async function improveWithAI({ current, type }) {
   });
 
   if (!user) throw new Error("User not found");
+
+  const model = getGeminiModel();
+
+  if (!model) {
+    throw new Error("AI resume improvements are unavailable. Please configure GEMINI_API_KEY.");
+  }
 
   const prompt = `
     As an expert resume writer, improve the following ${type} description for a ${user.industry} professional.

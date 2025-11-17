@@ -2,10 +2,7 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+import { getGeminiModel } from "@/lib/gemini";
 
 export async function generateCoverLetter(data) {
   const { userId } = await auth();
@@ -16,6 +13,12 @@ export async function generateCoverLetter(data) {
   });
 
   if (!user) throw new Error("User not found");
+
+  const model = getGeminiModel();
+
+  if (!model) {
+    throw new Error("AI cover letters are unavailable. Please configure GEMINI_API_KEY.");
+  }
 
   const prompt = `
     Write a professional cover letter for a ${data.jobTitle} position at ${

@@ -2,10 +2,7 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+import { getGeminiModel } from "@/lib/gemini";
 
 export async function generateQuiz() {
   const { userId } = await auth();
@@ -20,6 +17,12 @@ export async function generateQuiz() {
   });
 
   if (!user) throw new Error("User not found");
+
+  const model = getGeminiModel();
+
+  if (!model) {
+    throw new Error("AI quizzes are unavailable. Please configure GEMINI_API_KEY.");
+  }
 
   const prompt = `
     Generate 10 technical interview questions for a ${
@@ -88,6 +91,8 @@ export async function saveQuizResult(questions, answers, score) {
       )
       .join("\n\n");
 
+    const model = getGeminiModel();
+
     const improvementPrompt = `
       The user got the following ${user.industry} technical interview questions wrong:
 
@@ -99,14 +104,16 @@ export async function saveQuizResult(questions, answers, score) {
       Don't explicitly mention the mistakes, instead focus on what to learn/practice.
     `;
 
-    try {
-      const tipResult = await model.generateContent(improvementPrompt);
+    if (model) {
+      try {
+        const tipResult = await model.generateContent(improvementPrompt);
 
-      improvementTip = tipResult.response.text().trim();
-      console.log(improvementTip);
-    } catch (error) {
-      console.error("Error generating improvement tip:", error);
-      // Continue without improvement tip if generation fails
+        improvementTip = tipResult.response.text().trim();
+        console.log(improvementTip);
+      } catch (error) {
+        console.error("Error generating improvement tip:", error);
+        // Continue without improvement tip if generation fails
+      }
     }
   }
 
